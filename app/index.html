@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Untamed Web</title>
+  <meta name="description" content="Open-source Web Bluetooth companion for Cowboy e-bikes, built on the Cowboy Untamed register documentation.">
+  <meta name="theme-color" content="#14161a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Untamed <span>Web</span></h1>
+    <span id="status" class="pill off">Not connected</span>
+  </header>
+
+  <main>
+    <section id="unsupported" class="card warn" hidden>
+      <h2>Bluetooth not available in this browser</h2>
+      <p>Use <b>Chrome</b> or <b>Edge</b> on Android, Windows, macOS or ChromeOS. On iPhone, open this page in the free <b>Bluefy</b> browser. The page must be served over <b>https</b>.</p>
+    </section>
+
+    <section class="card">
+      <h2>1 · Connect</h2>
+      <ol class="steps">
+        <li>Unlock the bike with the official Cowboy app.</li>
+        <li>Fully close the Cowboy app (swipe it away), so it releases the Bluetooth connection.</li>
+        <li>Tap Connect and pick your bike (<code>COWBOY…</code>).</li>
+      </ol>
+      <div class="row">
+        <button id="connect" class="primary">Connect</button>
+        <button id="disconnect" hidden>Disconnect</button>
+      </div>
+      <label class="check"><input type="checkbox" id="showAll"> Show all Bluetooth devices (if your bike isn't listed)</label>
+    </section>
+
+    <section class="card needs-conn">
+      <div class="row spread">
+        <h2>2 · Current settings</h2>
+        <button id="refresh" class="small">Read from bike</button>
+      </div>
+      <dl class="values">
+        <div><dt>Speed limit</dt><dd id="v-limit">–</dd></div>
+        <div><dt>Field weakening</dt><dd id="v-fw">–</dd></div>
+        <div><dt>Hall transitions</dt><dd id="v-hall">–</dd></div>
+      </dl>
+    </section>
+
+    <section class="card needs-conn">
+      <h2>3 · Change settings</h2>
+      <p class="note">Changes live in the controller's RAM: they are lost when you lock the bike, which makes testing safe.</p>
+
+      <div class="field">
+        <label>Speed limit</label>
+        <div class="seg" role="group" aria-label="Speed limit">
+          <button data-limit="2">Stock (limited)</button>
+          <button data-limit="1">Removed</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fw">Field weakening <output id="fwOut">0 %</output></label>
+        <input type="range" id="fw" min="0" max="25" step="1" value="0">
+        <p class="note">Needed to go much past ~29 km/h on older firmware. Costs battery range. 15 % (C3) – 18 % (C1+/C2) were the usual values; above 20 % is inefficient and risks the motor.
+          <b>Firmware v4.21+ (Adaptive Power 2.0): keep this at 0 %</b>, reports say field weakening causes power loss after a stop.</p>
+        <button id="applyFw">Apply field weakening</button>
+      </div>
+
+      <div class="field">
+        <label for="hall">Hall interpolation transitions <output id="hallOut">1</output></label>
+        <input type="range" id="hall" min="1" max="15" step="1" value="1">
+        <p class="note">Raise to 8–15 if the motor judders when starting off. Stock is 1.</p>
+        <button id="applyHall">Apply</button>
+      </div>
+
+      <div class="field">
+        <label>Back to stock</label>
+        <button id="stock">Restore stock values (limited, 0 %, 1)</button>
+      </div>
+    </section>
+
+    <section class="card needs-conn">
+      <h2>4 · Keep after locking (flash)</h2>
+      <p class="note">Ride-test first. Saving writes the current RAM values to the controller's flash so they survive locking and battery removal. To undo, restore stock and save again. Cowboy firmware updates may reset flash back to stock.</p>
+      <button id="flash" class="danger">Save to flash</button>
+    </section>
+
+    <section class="card needs-conn">
+      <h2>Bike extras</h2>
+      <div class="row wrap">
+        <button id="autoOn">Auto unlock on (C1+)</button>
+        <button id="autoOff">Auto unlock off</button>
+        <button id="reset">Restart bike PCB</button>
+      </div>
+      <p class="note">Restarting the PCB keeps your settings; it can fix headlight or connection glitches.</p>
+    </section>
+
+    <details class="card needs-conn" id="expert">
+      <summary><h2>Expert: raw registers</h2></summary>
+      <p class="note">For exploring new firmware. Reading is harmless. Writing unknown registers can make the bike misbehave; only write values you know.</p>
+      <div class="row wrap">
+        <label class="inline">Device
+          <select id="rawAddr"><option value="1">0x01 motor</option><option value="10">0x0A bike</option></select></label>
+        <label class="inline">Register <input id="rawReg" inputmode="numeric" placeholder="e.g. 11 or 0x0b" size="9"></label>
+        <label class="inline">Count <input id="rawCount" type="number" min="1" max="60" value="1" style="width:4.5em"></label>
+        <button id="rawRead">Read</button>
+      </div>
+      <div class="row wrap">
+        <label class="inline">Value <input id="rawVal" placeholder="decimal or 0x…" size="9"></label>
+        <button id="rawWrite" class="danger">Write</button>
+      </div>
+      <div class="row wrap">
+        <label class="inline grow">Hex frame (CRC added if missing) <input id="rawHex" placeholder="01 03 00 0b 00 01"></label>
+        <button id="rawSend" class="danger">Send</button>
+      </div>
+    </details>
+
+    <section class="card">
+      <div class="row spread"><h2>Log</h2><button id="clearLog" class="small">Clear</button></div>
+      <pre id="log" aria-live="polite"></pre>
+    </section>
+
+    <footer>
+      <p>Independent open-source tool, not affiliated with Cowboy. Removing the speed limit makes the bike illegal on public roads in most of Europe and voids the warranty. Use at your own risk.</p>
+    </footer>
+  </main>
+
+  <dialog id="confirm">
+    <form method="dialog">
+      <p id="confirmText"></p>
+      <div class="row end"><button value="no">Cancel</button><button value="yes" class="danger">Continue</button></div>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

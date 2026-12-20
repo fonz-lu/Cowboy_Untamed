@@ -23,6 +23,9 @@ Setting Untamed speed limit removal settings will result in powerloss after a co
 Remove the Untamed settings to restore normal functionality.
 
 
+## Untamed Web (new, open source)
+A browser-based replacement for the old Android app, which also works on iPhone via Bluefy. See [app/README.md](app/README.md).
+
 ## Download
 ***Latest release 2023-04-01***<br>
 Direct download Android: [Cowboy Untamed V3.63](https://github.com/Imaginous/Cowboy_Untamed/releases/download/V3.63/cowboyuntamed_v3_63.apk)<br>
