@@ -250,6 +250,6 @@ $('rawSend').addEventListener('click', action(async () => {
 
 $('clearLog').addEventListener('click', () => { $('log').textContent = ''; });
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.__isAndroidApp) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }

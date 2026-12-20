@@ -17,6 +17,9 @@ An open-source Web Bluetooth app for Cowboy e-bikes, written from scratch using 
 - C1+–C3 and C4 up to v4.20: the documented settings work.
 - **v4.21+ (Adaptive Power 2.0):** reports say field weakening causes power loss after a full stop. Keep field weakening at 0 %. Other tools cap speed on v4.22+ rather than removing the limit; the register for that isn't publicly documented yet. Use expert mode to look for it.
 
+## Android app (APK)
+The same app is also available as an APK; see [../android/README.md](../android/README.md).
+
 ## Use it
 Web Bluetooth only works over **https** (or `localhost`).
 

@@ -1,0 +1,32 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'fun.untamed.web'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'fun.untamed.web'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    // The web app in ../app is the UI; it is packaged as assets.
+    sourceSets.main.assets.srcDirs = ['build/generated/webassets']
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Signed with the debug key so the APK installs without extra setup.
+            signingConfig signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+def copyWeb = tasks.register('copyWebAssets', Sync) {
+    from("${rootDir}/../app") { exclude 'test/**', 'sw.js', 'README.md' }
+    into 'build/generated/webassets/web'
+}
+tasks.named('preBuild') { dependsOn copyWeb }
