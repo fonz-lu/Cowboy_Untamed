@@ -8,14 +8,15 @@ An open-source Web Bluetooth app for Cowboy e-bikes, written from scratch using 
 - Connects over the Nordic UART service and **reads the current settings** back from the bike.
 - Speed limit on/off, field weakening (0–25 %), hall interpolation transitions.
 - Every change is **read back and verified**. If new firmware overrides a value, the app tells you.
-- Restore stock values; save to flash (with confirmation).
+- Saves your bike's original values and restores them; save to flash (with confirmation).
+- There is no universal stock value: one bike on recent firmware read about 18.3 % field weakening and 40–50 hall transitions, and juddered at 1.
 - Auto unlock (C1+) and PCB restart.
 - **Expert mode**: read or write any register, or send a raw hex frame. Useful for working out what newer firmware changed.
 - A log of every byte sent and received.
 
 ## Firmware notes
 - C1+–C3 and C4 up to v4.20: the documented settings work.
-- **v4.21+ (Adaptive Power 2.0):** reports say field weakening causes power loss after a full stop. Keep field weakening at 0 %. Other tools cap speed on v4.22+ rather than removing the limit; the register for that isn't publicly documented yet. Use expert mode to look for it.
+- **v4.21+ (Adaptive Power 2.0):** reports say field weakening causes power loss after a full stop. Leave field weakening at the value your bike came with. Other tools cap speed on v4.22+ rather than removing the limit; the register for that isn't publicly documented yet. Use expert mode to look for it.
 
 ## Android app (APK)
 The same app is also available as an APK; see [../android/README.md](../android/README.md).

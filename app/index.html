@@ -63,28 +63,31 @@
 
       <div class="field">
         <label for="fw">Field weakening <output id="fwOut">0 %</output></label>
-        <input type="range" id="fw" min="0" max="25" step="1" value="0">
+        <input type="range" id="fw" min="0" max="25" step="0.1" value="0">
         <p class="note">Needed to go much past ~29 km/h on older firmware. Costs battery range. 15 % (C3) – 18 % (C1+/C2) were the usual values; above 20 % is inefficient and risks the motor.
-          <b>Firmware v4.21+ (Adaptive Power 2.0): keep this at 0 %</b>, reports say field weakening causes power loss after a stop.</p>
+          <b>Some bikes have a non-zero factory value; leave it as you found it.</b> On firmware v4.21+ (Adaptive Power 2.0), changing it reportedly can cause power loss after a stop.</p>
         <button id="applyFw">Apply field weakening</button>
       </div>
 
       <div class="field">
         <label for="hall">Hall interpolation transitions <output id="hallOut">1</output></label>
-        <input type="range" id="hall" min="1" max="15" step="1" value="1">
-        <p class="note">Raise to 8–15 if the motor judders when starting off. Stock is 1.</p>
+        <input type="range" id="hall" min="1" max="60" step="1" value="1">
+        <p class="note">Affects how smoothly the motor starts. The factory value differs per bike (1 on some, 40 or more on others). Too low can make the motor judder when setting off.</p>
         <button id="applyHall">Apply</button>
       </div>
 
       <div class="field">
-        <label>Back to stock</label>
-        <button id="stock">Restore stock values (limited, 0 %, 1)</button>
+        <label>Original values</label>
+        <p class="note" id="original">No original values saved yet.</p>
+        <p class="note">Save them before changing anything. If you already did, lock and unlock the bike first so unsaved changes are gone.</p>
+        <div class="row wrap"><button id="remember">Save current as original</button>
+        <button id="stock" disabled>Restore original (speed limited)</button></div>
       </div>
     </section>
 
     <section class="card needs-conn">
       <h2>4 · Keep after locking (flash)</h2>
-      <p class="note">Ride-test first. Saving writes the current RAM values to the controller's flash so they survive locking and battery removal. To undo, restore stock and save again. Cowboy firmware updates may reset flash back to stock.</p>
+      <p class="note">Ride-test first. Saving writes the current RAM values to the controller's flash so they survive locking and battery removal. To undo, restore your original values and save again. Cowboy firmware updates may reset flash back to stock.</p>
       <button id="flash" class="danger">Save to flash</button>
     </section>
 

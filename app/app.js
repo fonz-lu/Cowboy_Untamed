@@ -140,20 +140,57 @@ function parseNum(text) {
   return n;
 }
 
+// ---------- original values ----------
+// Factory field weakening and hall values differ per model and firmware, so
+// there is no universal "stock". The user records their own bike's values.
+let last = null; // { mode, fw, hall } from the latest complete read
+
+const originalKey = () => `original:${bike.device?.id}`;
+function getOriginal() {
+  try { return JSON.parse(localStorage.getItem(originalKey())); } catch { return null; }
+}
+const describe = (v) => `field weakening ${fwToPercent(v.fw)} %, hall transitions ${v.hall}`;
+
+function showOriginal() {
+  const o = getOriginal();
+  $('original').textContent = o ? `Saved original: ${describe(o)}` : 'No original values saved yet.';
+  $('stock').disabled = !o;
+}
+
+function storeOriginal(v) {
+  localStorage.setItem(originalKey(), JSON.stringify({ fw: v.fw, hall: v.hall }));
+  showOriginal();
+  log(`Original values saved: ${describe(v)}`, 'ok');
+}
+
+// Called before field weakening or hall is changed, so there is always a way back.
+async function ensureOriginal() {
+  if (getOriginal()) return true;
+  if (!last) throw new Error('Read the settings from the bike first');
+  if (!(await confirmDialog(`Your original values are not saved yet. Save the current ones (${describe(last)}) as original and continue? Cancel if you already changed them.`))) return false;
+  storeOriginal(last);
+  return true;
+}
+
 // ---------- reading state ----------
 async function readSettings() {
   const show = (id, text) => { $(id).textContent = text; };
+  last = null;
+  let mode;
   try {
-    const [mode] = await bike.read(ADDR_MOTOR, REG.SPEED_LIMIT_MODE);
+    [mode] = await bike.read(ADDR_MOTOR, REG.SPEED_LIMIT_MODE);
     show('v-limit', mode === 1 ? 'Removed' : mode === 2 ? 'Stock (limited)' : `Unknown (${mode})`);
     document.querySelectorAll('[data-limit]').forEach((b) => b.classList.toggle('active', +b.dataset.limit === mode));
   } catch (e) { show('v-limit', '?'); throw e; }
   const [fw] = await bike.read(ADDR_MOTOR, REG.FIELD_WEAKENING);
   show('v-fw', `${fwToPercent(fw)} %`);
-  $('fw').value = Math.min(25, Math.round(fwToPercent(fw))); $('fwOut').textContent = `${$('fw').value} %`;
+  $('fw').value = fwToPercent(fw); $('fwOut').textContent = `${$('fw').value} %`;
   const [hall] = await bike.read(ADDR_MOTOR, REG.HALL_TRANSITIONS);
   show('v-hall', String(hall));
-  $('hall').value = Math.min(15, Math.max(1, hall)); $('hallOut').textContent = $('hall').value;
+  $('hall').max = Math.max(60, hall);
+  $('hall').value = hall; $('hallOut').textContent = $('hall').value;
+  last = { mode, fw, hall };
+  showOriginal();
   log('Settings read from bike', 'ok');
 }
 
@@ -194,19 +231,29 @@ $('hall').addEventListener('input', () => { $('hallOut').textContent = $('hall')
 $('applyFw').addEventListener('click', action(async () => {
   const pct = +$('fw').value;
   if (pct > 20 && !(await confirmDialog(`${pct} % field weakening is above the recommended maximum and may damage the motor. Continue?`))) return;
+  if (!(await ensureOriginal())) return;
   await writeAndVerify(REG.FIELD_WEAKENING, percentToFw(pct), `Field weakening set to ${pct} %`);
   await readSettings();
 }));
 
 $('applyHall').addEventListener('click', action(async () => {
-  await writeAndVerify(REG.HALL_TRANSITIONS, +$('hall').value, `Hall transitions set to ${$('hall').value}`);
+  const hall = +$('hall').value;
+  if (!(await ensureOriginal())) return;
+  await writeAndVerify(REG.HALL_TRANSITIONS, hall, `Hall transitions set to ${hall}`);
   await readSettings();
 }));
 
+$('remember').addEventListener('click', action(async () => {
+  await readSettings();
+  if (await confirmDialog(`Save these as your bike's original values? ${describe(last)}`)) storeOriginal(last);
+}));
+
 $('stock').addEventListener('click', action(async () => {
+  const o = getOriginal();
+  if (!o) throw new Error('No original values saved for this bike');
   await writeAndVerify(REG.SPEED_LIMIT_MODE, 2, 'Speed limit restored');
-  await writeAndVerify(REG.FIELD_WEAKENING, 0, 'Field weakening set to 0 %');
-  await writeAndVerify(REG.HALL_TRANSITIONS, 1, 'Hall transitions set to 1');
+  await writeAndVerify(REG.FIELD_WEAKENING, o.fw, `Field weakening restored to ${fwToPercent(o.fw)} %`);
+  await writeAndVerify(REG.HALL_TRANSITIONS, o.hall, `Hall transitions restored to ${o.hall}`);
   await readSettings();
 }));
 
