@@ -33,6 +33,7 @@ On some devices it might be shown as **CUSTOM SERVICE** address: `6E400001-B5A3-
 Enable speed limit (default): `0110000b000102000226ea`
 
 ##### Set field weakening (needed to go faster then 30km/h):
+**Note:** the defaults listed here and below for hall transitions do not apply to every bike. A Cowboy Classic (C4) on December 2026 firmware read about 18.3 % and 40-50. Read and note your own values first.
 - Field weakening 18% (Recommended value for C1+, C2): `0110008100010202e17969`
 <br>or<br>
 Field weakening 15% (Recommended value for C3): `011000810001020266390b`

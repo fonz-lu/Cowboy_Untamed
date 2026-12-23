@@ -22,6 +22,8 @@ Untamed is not compatible with the latest firmware.
 Setting Untamed speed limit removal settings will result in powerloss after a complete stop. 
 Remove the Untamed settings to restore normal functionality.
 
+**Rider report, December 2026:** on a Cowboy Classic (C4) with the latest firmware at the time (exact version not recorded), removing *only* the speed limit with [Untamed Web](app/README.md) worked, with normal starts after full stops. The rider had not changed field weakening, which already read about 18.3 %; hall transitions read 40-50. This is one bike, so read and note your own values before changing anything.
+
 
 ## Untamed Web (new, open source)
 A browser-based replacement for the old Android app, which also works on iPhone via Bluefy. See [app/README.md](app/README.md).

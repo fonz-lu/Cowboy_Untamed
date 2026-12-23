@@ -9,7 +9,7 @@ An open-source Web Bluetooth app for Cowboy e-bikes, written from scratch using 
 - Speed limit on/off, field weakening (0–25 %), hall interpolation transitions.
 - Every change is **read back and verified**. If new firmware overrides a value, the app tells you.
 - Saves your bike's original values and restores them; save to flash (with confirmation).
-- There is no universal stock value: one bike on recent firmware read about 18.3 % field weakening and 40–50 hall transitions, and juddered at 1.
+- There is no universal stock value: a Cowboy Classic (C4) on the latest firmware in December 2026 read about 18.3 % field weakening and 40–50 hall transitions, and juddered at 1.
 - Auto unlock (C1+) and PCB restart.
 - **Expert mode**: read or write any register, or send a raw hex frame. Useful for working out what newer firmware changed.
 - A log of every byte sent and received.
