@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Mastermind for two</title>
+<meta name="description" content="Set a secret colour code, send the link, and take turns cracking each other's.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23412014'/><circle cx='10' cy='10' r='5' fill='%23e5372c'/><circle cx='22' cy='10' r='5' fill='%23ffd23c'/><circle cx='10' cy='22' r='5' fill='%232f7de1'/><circle cx='22' cy='22' r='5' fill='%23fff'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#f4b52e;--ink:#2b150c;--board:#5b2d1b;--deep:#3d1c10;--pale:#fff3d6;--go:#b3261e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+#app{max-width:980px;margin:auto;padding:20px 16px 48px}
+h1,h2{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,9vw,54px)}h2{font-size:22px}
+p{margin:8px 0;max-width:60ch}
+.narrow{max-width:480px;margin:auto}
+.hero{display:grid;grid-template-columns:repeat(4,1fr);gap:4%;background:var(--board);border-radius:22px;padding:22px;margin:22px 0;box-shadow:0 8px 0 var(--deep)}
+label{display:block;font-weight:800;margin:16px 0 6px}
+input,select{width:100%;min-height:48px;font:600 17px Figtree,system-ui,sans-serif;color:var(--ink);background:var(--pale);border:2px solid var(--ink);border-radius:12px;padding:8px 14px}
+button{min-height:48px;font:800 16px Figtree,system-ui,sans-serif;border-radius:12px;border:2px solid var(--ink);background:var(--pale);color:var(--ink);padding:8px 18px;cursor:pointer}
+button.main{background:var(--go);color:#fff;border-color:var(--go)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #14489c;outline-offset:3px}
+.wide{width:100%;margin-top:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.status{font:400 clamp(23px,6vw,34px)/1.1 "Bowlby One",Impact,sans-serif;margin:10px 0 4px;overflow-wrap:anywhere}
+.on::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;border:2px solid var(--ink)}
+.on.yes::before{background:#1f8a3b}
+.boards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin:18px 0 28px;align-items:start}
+@media(max-width:720px){.boards{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--board);color:var(--pale);border-radius:20px;padding:16px;box-shadow:0 8px 0 var(--deep)}
+.board h2{font-size:18px;margin-bottom:10px;overflow-wrap:anywhere}
+.line{display:grid;grid-template-columns:22px minmax(0,1fr) 52px;gap:10px;align-items:center;padding:5px 0;border-top:1px solid #ffffff22}
+.line>b{font-size:14px;text-align:right}
+.pegs{display:flex;gap:8px}
+.peg{flex:0 1 42px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:800 15px Figtree,sans-serif;background:var(--deep);box-shadow:inset 0 3px 4px #0007;color:transparent;border:0;padding:0;min-height:0}
+.hero .peg{flex:none;width:100%;font-size:22px}
+.peg.c{background:radial-gradient(circle at 34% 28%,#fff9 0 9%,#fff0 32%),var(--c);color:var(--t);box-shadow:inset 0 -4px 5px #0004,0 2px 3px #0006}
+.marks{display:grid;grid-template-columns:repeat(3,13px);gap:4px}.marks:has(:nth-child(4):last-child){grid-template-columns:repeat(2,13px)}
+.marks i{width:13px;height:13px;border-radius:50%;background:var(--deep)}
+.marks .k{background:#e5372c;box-shadow:0 0 0 1px #fff}.marks .w{background:#fff}
+.entry{background:var(--pale);border:2px solid var(--ink);border-radius:20px;padding:16px;margin-top:14px}
+.entry .peg:not(.c){background:#d9bd8a}
+.entry .pegs{margin-bottom:14px}.entry .pegs .peg{flex-basis:52px}
+.pal{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.pal .peg{flex:none;width:48px;height:48px;font-size:17px}
+.link{display:block;background:var(--pale);border:2px dashed var(--ink);border-radius:12px;padding:10px 12px;overflow-wrap:anywhere;font-size:14px;user-select:all;margin:10px 0}
+.key{font-size:14px;display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:18px}
+.dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid var(--ink)}
+.warn{background:var(--ink);color:var(--pale);border-radius:12px;padding:10px 14px}
+summary{cursor:pointer;font-weight:800;padding:10px 0}
+a{color:inherit;font-weight:800}
+</style>
+</head>
+<body>
+<main id="app"><h1>Mastermind</h1><p>Loading…</p></main>
+<script src="mqtt.min.js"></script>
+<script>
+{
+// How it works: each player owns one encrypted document (name, guesses, answers) and is its only writer.
+// Documents are kept as retained messages on public MQTT relays. The key lives in the link after #,
+// which browsers never send to any server. A secret code stays on its owner's device until the round ends.
+const RELAYS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const COLORS = [['#e5372c','#fff','Red'],['#ffd23c','#2b150c','Yellow'],['#2f7de1','#fff','Blue'],['#fdfaf2','#2b150c','White'],
+  ['#1f9a4a','#fff','Green'],['#1d1a1c','#fff','Black'],['#ff8fc0','#2b150c','Pink'],['#8a4fd0','#fff','Purple']];
+const MODES = {classic:{pegs:4,colors:6}, hard:{pegs:5,colors:8}};
+const TRIES = 10;
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const enc = new TextEncoder(), dec = new TextDecoder();
+const b64 = u => btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+const unb64 = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
+const rand = n => crypto.getRandomValues(new Uint8Array(n));
+const sha = async s => b64(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s))));
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+
+const room = location.hash.slice(1);
+const KEY = 'mm:' + room;
+let g = null;          // {seat, me, secret, peer}
+let aes, topic, clients = [];
+let draft = [], nameDraft = store.get('mm-name') || '', lastSeen = 0, slow = false, note = '', shown = '', busy = false;
+
+function mark(code, guess){
+  let k = 0, same = 0;
+  code.forEach((c,i) => { if (c === guess[i]) k++; });
+  for (const c of new Set(code)) same += Math.min(code.filter(x => x === c).length, guess.filter(x => x === c).length);
+  return [k, same - k];
+}
+const newMe = (seat, name) => ({id:b64(rand(9)), seat, name, rev:1, round:1, commit:null, guesses:[], answers:[], reveal:null, tally:[0,0], prev:null});
+
+// ---- validation of what arrives from the other player ----
+const int = (n,lo,hi) => Number.isInteger(n) && n >= lo && n <= hi;
+function okRound(d, m){
+  const code = c => Array.isArray(c) && c.length === m.pegs && c.every(x => int(x,0,m.colors-1));
+  return d && int(d.round,1,1e6) && (d.commit === null || typeof d.commit === 'string')
+    && Array.isArray(d.guesses) && d.guesses.length <= TRIES && d.guesses.every(code)
+    && Array.isArray(d.answers) && d.answers.length <= TRIES
+    && d.answers.every(a => Array.isArray(a) && a.length === 2 && a.every(x => int(x,0,m.pegs)) && a[0]+a[1] <= m.pegs)
+    && (d.reveal === null || (code(d.reveal.code) && typeof d.reveal.salt === 'string'));
+}
+function okDoc(d, seat){
+  const mode = seat === 'A' ? d?.mode : g?.me.mode || g?.peer?.mode;
+  return d && d.seat === seat && Object.hasOwn(MODES, mode) && typeof d.id === 'string' && typeof d.name === 'string'
+    && d.name.length <= 20 && int(d.rev,1,1e9) && okRound(d, MODES[mode]) && (d.prev === null || okRound(d.prev, MODES[mode]));
+}
+
+// ---- game rules, worked out from the two documents ----
+const mode = () => MODES[g.seat === 'A' ? g.me.mode : g.peer.mode];
+const peerRound = () => {
+  const p = g.peer, r = g.me.round;
+  return !p ? null : p.round === r ? p : p.prev?.round === r ? p.prev : null;
+};
+function view(){
+  const me = g.me, p = peerRound(), first = (me.round % 2 === 1) === (g.seat === 'A');
+  const v = {p, first, phase:'code', won:false, lost:false};
+  if (!me.commit) return v;
+  if (!p?.commit) return {...v, phase:'waitcode'};
+  const n = me.guesses.length, m = p.guesses.length, full = mode().pegs;
+  const last = a => a.length > 0 && a[a.length-1][0] === full;
+  v.won = last(p.answers.slice(0,n)); v.lost = last(me.answers);
+  if (n === m && n > 0 && p.answers.length === n && me.answers.length === n && (v.won || v.lost || n === TRIES)) return {...v, phase:'over'};
+  if (p.answers.length < n) return {...v, phase:'check'};
+  return {...v, phase:(first ? n === m : m === n + 1) ? 'mine' : 'theirs'};
+}
+// Things this device does on its own: answer the opponent's guesses, reveal the code at the end.
+function settle(){
+  if (!g) return;
+  const me = g.me, p = peerRound(); let changed = false;
+  if (g.seat === 'A' && g.peer && !me.guest) { me.guest = g.peer.id; changed = true; }
+  if (p && me.commit && g.secret) {
+    // Never answer guesses made out of turn: that would leak extra hints.
+    const allowed = me.guesses.length + ((me.round % 2 === 1) === (g.seat === 'A') ? 0 : 1);
+    while (me.answers.length < Math.min(p.guesses.length, allowed)) { me.answers.push(mark(g.secret.code, p.guesses[me.answers.length])); changed = true; }
+    const v = view();
+    if (v.phase === 'over' && !me.reveal) {
+      me.reveal = g.secret; changed = true;
+      if (v.won !== v.lost) me.tally[v.won ? 0 : 1]++;
+    }
+  }
+  if (changed) commit(); else save();
+}
+const save = () => store.set(KEY, g);
+function commit(){ g.me.rev++; save(); publish(); }
+
+// ---- network ----
+async function seal(obj, tag){
+  const iv = rand(12);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv, additionalData:enc.encode(tag)}, aes, enc.encode(JSON.stringify(obj))));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return out;
+}
+async function open(buf, tag){
+  const u = new Uint8Array(buf);
+  return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:u.slice(0,12), additionalData:enc.encode(tag)}, aes, u.slice(12))));
+}
+const seatNow = () => g ? g.seat : 'B';
+const other = () => seatNow() === 'A' ? 'B' : 'A';
+const isFull = () => g?.seat === 'B' && g.peer?.guest && g.peer.guest !== g.me.id;
+async function send(tag, obj, retain, only){
+  const live = (only ? [only] : clients).filter(c => c.connected);
+  if (!live.length) return;
+  const data = await seal(obj, tag);
+  for (const c of live) c.publish(topic + tag, mqtt.Buffer ? mqtt.Buffer.from(data) : data, {qos:retain ? 1 : 0, retain});
+}
+const publish = only => { if (g && !isFull()) return send(g.seat, g.me, true, only).catch(console.error); };
+const ping = () => { if (g && !isFull()) send(g.seat + 'p', {t:Date.now(), id:g.me.id}, false).catch(console.error); };
+let hostPreview = null;   // what a guest knows before joining
+async function receive(t, payload){
+  const tag = t.slice(topic.length);
+  let d; try { d = await open(payload, tag); } catch { return; }
+  const o = other();
+  if (tag === o + 'p') { const was = online(); lastSeen = Date.now(); if (!was) { render(); ping(); } return; }
+  if (tag !== o || !okDoc(d, o)) return;
+  if (!g) { if (!hostPreview || d.rev > hostPreview.rev) { hostPreview = d; render(); } return; }
+  if (g.seat === 'A' && g.me.guest && g.me.guest !== d.id) return;
+  if (g.peer && (g.peer.id !== d.id || d.rev <= g.peer.rev)) return;
+  const seated = g.seat === 'B' && d.guest === g.me.id && g.peer?.guest !== g.me.id;
+  g.peer = d; settle(); if (seated) publish(); render();
+}
+function connect(){
+  clients = RELAYS.map(url => {
+    const c = mqtt.connect(url, {clientId:'mm' + b64(rand(9)), clean:true, reconnectPeriod:4000, connectTimeout:12000, keepalive:30});
+    c.on('connect', () => { c.subscribe([topic + other(), topic + other() + 'p'], {qos:1}); publish(c); ping(); render(); });
+    c.on('close', render); c.on('error', () => {});
+    c.on('message', (t,p) => receive(t,p));
+    return c;
+  });
+  setInterval(() => { ping(); render(); }, 20000);
+  setTimeout(() => { slow = true; render(); }, 10000);
+}
+const linked = () => clients.some(c => c.connected);
+const online = () => Date.now() - lastSeen < 75000;
+
+// ---- drawing ----
+const peg = (c, tag='span', attr='') => c === undefined ? `<${tag} class="peg" ${attr}></${tag}>`
+  : `<${tag} class="peg c" style="--c:${COLORS[c][0]};--t:${COLORS[c][1]}" title="${COLORS[c][2]}" ${attr}>${c+1}</${tag}>`;
+const pegs = (code, n) => `<div class="pegs">${Array.from({length:n}, (_,i) => peg(code[i])).join('')}</div>`;
+const marks = (a, n) => `<div class="marks" ${a ? `role="img" aria-label="${a[0]} exact, ${a[1]} right colour wrong place"` : ''}>${Array.from({length:n}, (_,i) => `<i class="${!a ? '' : i < a[0] ? 'k' : i < a[0]+a[1] ? 'w' : ''}"></i>`).join('')}</div>`;
+function board(title, guesses, answers, n){
+  const rows = Math.min(TRIES, Math.max(guesses.length + 1, 6));
+  return `<section class="board"><h2>${title}</h2>${Array.from({length:rows}, (_,i) =>
+    `<div class="line"><b>${i+1}</b>${pegs(guesses[i] || [], n)}${marks(answers[i], n)}</div>`).join('')}</section>`;
+}
+function picker(label, button){
+  const m = mode();
+  return `<section class="entry"><h2>${label}</h2><p>Repeats are allowed. Tap a placed peg to remove it.</p>
+   <div class="pegs">${Array.from({length:m.pegs}, (_,i) => peg(draft[i], 'button', `data-do="drop" data-i="${i}" aria-label="Place ${i+1}: ${draft[i] === undefined ? 'empty' : COLORS[draft[i]][2]}"`)).join('')}</div>
+   <div class="pal">${Array.from({length:m.colors}, (_,c) => peg(c, 'button', `data-do="add" data-c="${c}" aria-label="${COLORS[c][2]}"`)).join('')}</div>
+   <div class="row"><button class="main" data-do="submit" ${full() ? '' : 'disabled'}>${button}</button>
+   <button data-do="clear">Clear</button>${g.me.commit ? '' : '<button data-do="random">Random</button>'}</div></section>`;
+}
+const full = () => Array.from({length:mode().pegs}, (_,i) => draft[i]).every(x => x !== undefined);
+const rules = `<details><summary>How to play</summary><p>You each hide a colour code. Take turns guessing the other's. After each guess you get one mark per peg: red for the right colour in the right place, white for the right colour in the wrong place. Marks are not in order.</p><p>Crack the code in fewer guesses to win. If the starting player cracks it first, the other gets one last guess to draw. You each have ${TRIES} guesses, and the start alternates between rounds.</p></details>`;
+const hero = `<div class="hero" aria-hidden="true">${[0,1,2,3].map(c => peg(c)).join('')}</div>`;
+const nameBox = `<label for="name">Your name</label><input id="name" maxlength="20" autocomplete="nickname" placeholder="Type your name">`;
+
+function screen(){
+  if (!room) return `<div class="narrow"><h1>Mastermind</h1><p>Hide a code, send a link, and crack theirs before they crack yours.</p>${hero}
+    <form data-form="create">${nameBox}<label for="mode">Difficulty</label><select id="mode"><option value="classic">Classic: 4 pegs, 6 colours</option><option value="hard">Hard: 5 pegs, 8 colours</option></select>
+    <button class="main wide">Create game</button></form>${store.get('mm-last') ? `<p><a href="#${esc(store.get('mm-last'))}">Return to your last game</a></p>` : ''}${rules}</div>`;
+  if (!g) {
+    const h = hostPreview;
+    if (!h) return `<div class="narrow"><h1>Mastermind</h1>${hero}<p>${slow ? 'Still looking for this game. Ask the person who invited you to open their game page, and keep this one open.' : 'Finding the game…'}</p></div>`;
+    if (h.guest) return `<div class="narrow"><h1>This game is full</h1>${hero}<p>Two people are already playing. If one of them is you, use the browser you started in.</p><p><a href="./">Start a new game</a></p></div>`;
+    return `<div class="narrow"><h1>${esc(h.name)} wants to play</h1><p>${h.mode === 'hard' ? 'Hard: 5 pegs, 8 colours.' : 'Classic: 4 pegs, 6 colours.'}</p>${hero}<form data-form="join">${nameBox}<button class="main wide">Join game</button></form>${rules}</div>`;
+  }
+  if (isFull()) return `<div class="narrow"><h1>This game is full</h1>${hero}<p>Someone else joined first.</p><p><a href="./">Start a new game</a></p></div>`;
+  const me = g.me, v = view(), p = v.p, n = mode().pegs, them = g.peer ? esc(g.peer.name) : 'your friend';
+  let status = '', sub = '', extra = '';
+  if (v.phase === 'code') { status = 'Choose your secret code'; sub = `${g.peer ? them : 'Your friend'} will try to crack it. ${v.first ? 'You guess first this round.' : `${g.peer ? them : 'Your friend'} guesses first this round.`}`; extra = picker('Your secret code', 'Lock it in'); }
+  if (v.phase === 'waitcode') { status = g.peer ? `Waiting for ${them} to ${g.peer.round < me.round ? 'start the next round' : 'choose a code'}` : 'Waiting for your friend to join'; }
+  if (v.phase === 'mine') { status = v.lost ? 'Last chance' : 'Your turn'; sub = v.lost ? `${them} cracked your code. Crack theirs now to draw.` : `Guess ${me.guesses.length+1} of ${TRIES}.`; extra = picker('Your guess', 'Submit guess'); }
+  if (v.phase === 'theirs') { status = `${them}’s turn`; sub = v.won ? `You cracked it. ${them} gets one last guess to draw.` : 'Your turn comes next.'; }
+  if (v.phase === 'check') { status = `Checking with ${them}`; sub = `The marks appear as soon as ${them} has the game open.`; }
+  if (v.phase === 'over') {
+    status = v.won && v.lost ? 'A draw. You both cracked it' : v.won ? 'You win' : v.lost ? `${them} wins` : 'A draw. Both codes survived';
+    sub = `Rounds won: you ${me.tally[0]}, ${them} ${me.tally[1]}.`;
+    extra = `<section class="entry"><h2>${them}’s code</h2><div style="margin-top:12px">${p.reveal ? pegs(p.reveal.code, n) : `<p>Shown once ${them} has the game open.</p>`}</div>
+      ${g.cheat === me.round ? `<p class="warn">The marks you were given do not match this code.</p>` : ''}
+      <button class="main" data-do="again" ${p.reveal ? '' : 'disabled'}>Play again</button>${g.peer.round > me.round ? `<p>${them} is ready for another round.</p>` : ''}</section>`;
+  }
+  const invite = !g.peer && g.seat === 'A' ? `<section class="entry"><h2>Invite your friend</h2><p>Send this link to one person. The first to join takes the seat.</p><span class="link">${esc(location.href)}</span>
+    <div class="row">${navigator.share ? '<button class="main" data-do="share">Share link</button>' : ''}<button data-do="copy">${note || 'Copy link'}</button></div></section>` : '';
+  const playing = p?.commit && me.commit;
+  return `<header><h2>Mastermind</h2>${g.peer ? `<span class="on ${online() ? 'yes' : ''}">${them} is ${online() ? 'here' : 'away'}</span>` : ''}</header>
+    ${!linked() ? `<p class="warn">${slow ? 'No connection to the game relay. Moves are saved here and sent once it is back.' : 'Connecting…'}</p>` : ''}
+    <div class="status" role="status">${status}</div><p>${sub}</p>${invite}${extra}
+    ${playing ? `<div class="boards">${board(`You guess ${them}’s code`, me.guesses, p.answers, n)}${board(`${them} guesses yours`, p.guesses, me.answers, n)}</div>` : ''}
+    ${me.commit && g.secret ? `<div class="entry"><h2>Your secret code</h2><div style="margin-top:12px">${pegs(g.secret.code, n)}</div></div>` : ''}
+    <div class="key"><span><i class="dot" style="background:#e5372c"></i>Right colour, right place</span><span><i class="dot" style="background:#fff"></i>Right colour, wrong place</span></div>${rules}`;
+}
+function render(){
+  const html = screen();
+  const ph = g && !isFull() ? view().phase : '';
+  document.title = (ph === 'mine' ? 'Your turn: ' : '') + 'Mastermind for two';
+  if (html === shown) return;
+  shown = html;
+  const a = document.activeElement, sel = a?.dataset?.do ? `[data-do="${a.dataset.do}"]${a.dataset.i ? `[data-i="${a.dataset.i}"]` : ''}${a.dataset.c ? `[data-c="${a.dataset.c}"]` : ''}` : a?.id === 'name' ? '#name' : '';
+  const opened = !!app.querySelector('details[open]'), md = document.getElementById('mode')?.value;
+  app.innerHTML = html;
+  if (opened) app.querySelector('details')?.setAttribute('open','');
+  const nm = document.getElementById('name'); if (nm) nm.value = nameDraft;
+  if (md && document.getElementById('mode')) document.getElementById('mode').value = md;
+  if (sel) app.querySelector(sel)?.focus({preventScroll:true});
+}
+
+// ---- actions ----
+const act = {
+  add(d){ const i = Array.from({length:mode().pegs}, (_,i) => draft[i]).indexOf(undefined); if (i >= 0) draft[i] = +d.c; },
+  drop(d){ draft[+d.i] = undefined; },
+  clear(){ draft = []; },
+  random(){ const m = mode(); draft = Array.from({length:m.pegs}, () => Math.floor(Math.random() * m.colors)); },
+  async submit(){
+    if (!full() || busy) return;
+    const code = draft.slice(0, mode().pegs), ph = view().phase;
+    if (ph === 'code') {
+      busy = true;
+      try { const salt = b64(rand(12)); g.me.commit = await sha(salt + code.join()); g.secret = {code, salt}; } finally { busy = false; }
+    } else if (ph === 'mine') g.me.guesses.push(code);
+    else return;
+    draft = []; commit(); settle();
+  },
+  again(){
+    if (view().phase !== 'over' || !peerRound().reveal) return;
+    const m = g.me, {round, commit:c, guesses, answers, reveal} = m;
+    Object.assign(m, {prev:{round, commit:c, guesses, answers, reveal}, round:round+1, commit:null, guesses:[], answers:[], reveal:null});
+    g.secret = null; draft = []; commit();
+  },
+  async copy(){
+    try { await navigator.clipboard.writeText(location.href); note = 'Copied'; } catch { note = 'Select the link above to copy'; }
+    setTimeout(() => { note = ''; render(); }, 2500);
+  },
+  async share(){ try { await navigator.share({title:'Mastermind', text:'Crack my code before I crack yours:', url:location.href}); } catch {} }
+};
+async function run(name, data){ await act[name](data || {}); render(); check(); }
+// When the opponent's code is revealed, confirm it matches what they locked in and the marks they gave.
+async function check(){
+  const p = g && peerRound(); if (!p?.reveal || !g.me.reveal || g.checked === g.me.round) return;
+  const r = g.me.round, {code, salt} = p.reveal, ok = await sha(salt + code.join()) === p.commit
+    && g.me.guesses.every((x,i) => String(mark(code, x)) === String(p.answers[i]));
+  g.checked = r; if (!ok) g.cheat = r; save(); render();
+}
+app.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) run(b.dataset.do, b.dataset); });
+app.addEventListener('input', e => { if (e.target.id === 'name') nameDraft = e.target.value; });
+app.addEventListener('submit', e => {
+  e.preventDefault();
+  const name = nameDraft.trim().slice(0,20), box = document.getElementById('name');
+  if (!name) { box.setCustomValidity('Type your name first'); box.reportValidity(); box.addEventListener('input', () => box.setCustomValidity(''), {once:true}); return; }
+  store.set('mm-name', name);
+  if (e.target.dataset.form === 'create') {
+    const r = b64(rand(16)), me = newMe('A', name); me.mode = document.getElementById('mode').value; me.guest = null;
+    store.set('mm:' + r, {seat:'A', me, secret:null, peer:null}); store.set('mm-last', r);
+    location.hash = r;
+  } else if (hostPreview && !hostPreview.guest) {
+    g = {seat:'B', me:newMe('B', name), secret:null, peer:hostPreview}; store.set('mm-last', room);
+    save(); publish(); ping(); render();
+  }
+});
+addEventListener('keydown', e => {
+  if (!g || isFull() || e.ctrlKey || e.metaKey || e.altKey || !['code','mine'].includes(view().phase)) return;
+  if (+e.key >= 1 && +e.key <= mode().colors) run('add', {c:+e.key - 1});
+  else if (e.key === 'Backspace') { for (let i = mode().pegs - 1; i >= 0; i--) if (draft[i] !== undefined) { draft[i] = undefined; break; } render(); }
+  else if (e.key === 'Enter' && !e.target.closest('button,summary,a')) run('submit');
+});
+addEventListener('hashchange', () => location.reload());
+addEventListener('storage', e => { if (room && e.key === KEY) { g = store.get(KEY); render(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { ping(); render(); } });
+setInterval(check, 1500);
+
+(async () => {
+  if (!room) return render();
+  if (!/^[\w-]{22}$/.test(room)) { app.innerHTML = '<div class="narrow"><h1>That link is incomplete</h1><p>Ask for it again, or <a href="./">start a new game</a>.</p></div>'; return; }
+  aes = await crypto.subtle.importKey('raw', unb64(room), 'AES-GCM', false, ['encrypt','decrypt']);
+  topic = 'mm2p/' + (await sha('topic:' + room)).slice(0,24) + '/';
+  g = store.get(KEY); settle(); render(); connect();
+})();
+}
+</script>
+</body>
+</html>
